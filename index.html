@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXCRETION ADVENTURE | Petualangan Sistem Ekskresi Manusia</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  body { font-family: 'Inter', sans-serif; }
+  .screen { display: none; animation: fadeUp .3s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes dashFlow { to { stroke-dashoffset: -40; } }
+  .flow-line { stroke-dasharray: 10 10; animation: dashFlow 1.1s linear infinite; }
+  .card-3d {
+    box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.12), 0 6px 0 -2px rgba(226, 232, 240, 0.9);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .card-3d:hover { transform: translateY(-2px); }
+  .btn-3d { box-shadow: 0 4px 0 rgba(0,0,0,0.18); transition: transform .08s, box-shadow .08s; }
+  .btn-3d:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.18); }
+  .nephron-part { cursor: pointer; transition: all .25s ease; }
+  .nephron-part:hover { filter: drop-shadow(0 0 8px rgba(124, 58, 237, .75)); }
+  .nephron-active { filter: drop-shadow(0 0 10px rgba(245, 158, 11, .95)); stroke: #f59e0b !important; }
+  .confetti-pop { animation: pop .45s ease; }
+  @keyframes pop { 0% { transform: scale(.8); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
+</style>
+</head>
+<body class="bg-gradient-to-br from-sky-50 via-white to-purple-50 text-slate-800 min-h-screen flex flex-col">
+
+<!-- Toast Container -->
+<div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none px-4"></div>
+
+<!-- Top Header Gamifikasi -->
+<header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" aria-label="Buka Menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+      <div onclick="go('beranda')" class="flex items-center gap-2.5 cursor-pointer">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-600 via-emerald-500 to-purple-600 text-white flex items-center justify-center shadow-md">
+          <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight">
+          <h1 class="font-extrabold text-sm sm:text-base bg-gradient-to-r from-sky-700 to-purple-700 bg-clip-text text-transparent">EXCRETION ADVENTURE</h1>
+          <p class="text-[11px] text-slate-500 font-medium hidden sm:block">Biologi XI Fase F • SMAN 29 Maluku Tengah</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD Gamifikasi -->
+    <div class="flex items-center gap-2 sm:gap-3 text-xs font-bold">
+      <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1" title="Poin XP">
+        <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> <span id="hud-xp">0</span> XP
+      </span>
+      <span class="hidden sm:flex px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 border border-purple-300 items-center gap-1" title="Level">
+        <i data-lucide="shield" class="w-3.5 h-3.5"></i> Lv.<span id="hud-lv">1</span>
+      </span>
+      <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1" title="Bintang">
+        <i data-lucide="star" class="w-3.5 h-3.5 text-emerald-600 fill-emerald-500"></i> <span id="hud-stars">0</span>
+      </span>
+    </div>
+  </div>
+</header>
+
+<div class="flex-1 max-w-7xl w-full mx-auto flex relative">
+  <!-- Sidebar 14 Menu (A - N) -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-white/95 backdrop-blur border-r border-slate-200 pt-20 pb-6 px-3 transform -translate-x-full lg:translate-x-0 lg:static lg:pt-5 lg:bg-transparent lg:border-r-0 transition-transform duration-300 overflow-y-auto h-screen lg:h-auto lg:sticky lg:top-16">
+    <nav id="nav-list" class="space-y-1"></nav>
+    <div class="mt-5 p-3.5 rounded-2xl bg-gradient-to-br from-sky-600 via-emerald-600 to-purple-600 text-white shadow-md">
+      <div class="flex justify-between text-[11px] font-semibold opacity-90">
+        <span>Progres Petualangan</span>
+        <span id="hud-prog-pct">7%</span>
+      </div>
+      <div class="w-full h-2 bg-white/25 rounded-full mt-1.5 overflow-hidden">
+        <div id="hud-prog-bar" class="h-full bg-amber-300 rounded-full transition-all duration-500" style="width:7%"></div>
+      </div>
+      <p id="hud-badge-text" class="text-[11px] mt-2 font-medium opacity-95">Lencana: Penjelajah Pemula</p>
+    </div>
+  </aside>
+  <div id="sidebar-bg" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 z-20 hidden lg:hidden"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-4 sm:p-6 min-w-0">
+
+    <!-- A. BERANDA -->
+    <section id="sec-beranda" class="screen active">
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-700 via-purple-700 to-emerald-600 text-white p-7 sm:p-11 shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative z-10">
+          <div class="lg:col-span-7">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold mb-3">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> GEM Biologi Kelas XI Fase F
+            </span>
+            <h2 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
+              EXCRETION ADVENTURE
+            </h2>
+            <p class="mt-2 text-lg sm:text-xl font-semibold text-sky-100">Petualangan Seru Menjelajahi Sistem Ekskresi Manusia</p>
+            <p class="mt-3 text-sm sm:text-base text-white/90 max-w-xl">
+              Jadilah detektif tubuh manusia! Pelajari organ ekskresi, operasikan simulasi nefron 3D, selesaikan 7 game seru, dan taklukkan kuis 20 soal HOTS untuk meraih lencana Master Biologi.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <button onclick="go('game')" class="btn-3d px-6 py-3 rounded-xl bg-amber-400 text-slate-900 font-extrabold text-sm hover:bg-amber-300 flex items-center gap-2">
+                <i data-lucide="play" class="w-4 h-4"></i> Mulai Petualangan (7 Game)
+              </button>
+              <button onclick="go('materi')" class="btn-3d px-6 py-3 rounded-xl bg-white text-sky-700 font-bold text-sm hover:bg-sky-50 flex items-center gap-2">
+                <i data-lucide="book-open" class="w-4 h-4"></i> Buka Materi
+              </button>
+              <button onclick="go('lab')" class="btn-3d px-5 py-3 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-400 flex items-center gap-2">
+                <i data-lucide="flask-conical" class="w-4 h-4"></i> Lab Virtual
+              </button>
+            </div>
+          </div>
+          <!-- Ilustrasi SVG Sistem Ekskresi -->
+          <div class="lg:col-span-5 flex justify-center">
+            <div class="bg-white/15 backdrop-blur rounded-3xl p-4 border border-white/25 w-full max-w-xs">
+              <svg viewBox="0 0 320 280" class="w-full h-auto">
+                <circle cx="160" cy="140" r="115" fill="rgba(255,255,255,0.12)"/>
+                <!-- Paru-paru -->
+                <path d="M144 48 C114 42, 88 70, 92 104 C96 126, 128 122, 144 112 Z" fill="#7dd3fc" stroke="#fff" stroke-width="2.5"/>
+                <path d="M176 48 C206 42, 232 70, 228 104 C224 126, 192 122, 176 112 Z" fill="#7dd3fc" stroke="#fff" stroke-width="2.5"/>
+                <line x1="160" y1="24" x2="160" y2="66" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+                <!-- Hati -->
+                <path d="M112 138 C122 126, 168 124, 188 139 C182 158, 145 166, 112 156 Z" fill="#fbbf24" stroke="#fff" stroke-width="2.5"/>
+                <!-- Ginjal -->
+                <path d="M132 176 C112 172, 106 198, 124 208 C134 212, 142 198, 136 190 Z" fill="#34d399" stroke="#fff" stroke-width="2.5"/>
+                <path d="M188 176 C208 172, 214 198, 196 208 C186 212, 178 198, 184 190 Z" fill="#34d399" stroke="#fff" stroke-width="2.5"/>
+                <path d="M132 204 Q146 226 154 238" fill="none" stroke="#fff" stroke-width="3"/>
+                <path d="M188 204 Q174 226 166 238" fill="none" stroke="#fff" stroke-width="3"/>
+                <ellipse cx="160" cy="244" rx="18" ry="12" fill="#a78bfa" stroke="#fff" stroke-width="2.5"/>
+                <text x="160" y="272" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">Ginjal • Hati • Paru-paru • Kulit</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+        <div onclick="go('eksplorasi')" class="card-3d bg-white p-5 rounded-2xl border border-slate-200 cursor-pointer">
+          <div class="text-2xl mb-2">🫀</div><h3 class="font-bold text-slate-900">Eksplorasi Organ</h3><p class="text-xs text-slate-500 mt-1">Klik 4 organ utama</p>
+        </div>
+        <div onclick="go('game')" class="card-3d bg-white p-5 rounded-2xl border border-slate-200 cursor-pointer">
+          <div class="text-2xl mb-2">🎮</div><h3 class="font-bold text-slate-900">7 Game Edukatif</h3><p class="text-xs text-slate-500 mt-1">Tebak, pasang, detektif & master</p>
+        </div>
+        <div onclick="go('hots')" class="card-3d bg-white p-5 rounded-2xl border border-slate-200 cursor-pointer">
+          <div class="text-2xl mb-2">🧠</div><h3 class="font-bold text-slate-900">Tantangan HOTS</h3><p class="text-xs text-slate-500 mt-1">Studi kasus penalaran</p>
+        </div>
+        <div onclick="go('kuis')" class="card-3d bg-white p-5 rounded-2xl border border-slate-200 cursor-pointer">
+          <div class="text-2xl mb-2">🏆</div><h3 class="font-bold text-slate-900">Kuis 20 Soal</h3><p class="text-xs text-slate-500 mt-1">Otomatis + pembahasan</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- B. PETUNJUK PENGGUNAAN -->
+    <section id="sec-petunjuk" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="compass" class="w-6 h-6 text-sky-600"></i> Petunjuk Penggunaan</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+          <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200"><strong>1. Navigasi Menu:</strong> Pilih menu A–N di sisi kiri (atau ikon garis tiga pada HP) untuk menjelajahi seluruh fitur.</div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200"><strong>2. Pahami Materi & Lab:</strong> Baca Bab 1–6, klik organ pada menu Eksplorasi, lalu jalankan simulasi pembentukan urine di Laboratorium Virtual.</div>
+          <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200"><strong>3. Mainkan 7 Game:</strong> Selesaikan ketujuh permainan untuk mengumpulkan <strong>XP</strong>, <strong>Bintang</strong>, dan menaikkan <strong>Level</strong>.</div>
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200"><strong>4. Evaluasi & Refleksi:</strong> Kerjakan 20 soal Kuis Interaktif, lihat Hasil Belajar & Lencana, lalu tutup dengan Refleksi Pembelajaran.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- C. IDENTITAS PENGEMBANG -->
+    <section id="sec-identitas" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm max-w-2xl mx-auto text-center">
+        <div class="w-24 h-24 rounded-full bg-gradient-to-br from-sky-600 via-emerald-500 to-purple-600 mx-auto flex items-center justify-center text-white shadow-lg">
+          <i data-lucide="user" class="w-12 h-12"></i>
+        </div>
+        <h2 class="text-2xl font-extrabold text-slate-900 mt-4">Isneini Januar Pribadi, S.Pd.</h2>
+        <p class="text-sky-600 font-bold text-sm">Guru Mata Pelajaran Biologi</p>
+        <p class="text-slate-500 text-sm">SMA Negeri 29 Maluku Tengah</p>
+        <div class="grid grid-cols-2 gap-3 mt-6 text-left text-sm">
+          <div class="p-3.5 rounded-xl bg-slate-50 border"><strong>Mata Pelajaran:</strong><br>Biologi</div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border"><strong>Kelas / Fase:</strong><br>XI / Fase F</div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border"><strong>Materi:</strong><br>Sistem Ekskresi Manusia</div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border"><strong>Jenis Media:</strong><br>GEM (Game Edukatif)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- D. CAPAIAN PEMBELAJARAN -->
+    <section id="sec-cp" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="award" class="w-6 h-6 text-purple-600"></i> Capaian Pembelajaran (Fase F)</h2>
+        <p class="mt-4 p-5 rounded-2xl bg-purple-50 border border-purple-200 text-slate-800 leading-relaxed">
+          Pada akhir Fase F, peserta didik memiliki kemampuan menganalisis keterkaitan struktur organ pada sistem organ dengan fungsinya serta kelainan atau gangguan yang muncul pada sistem organ tersebut, termasuk sistem ekskresi manusia, dan mengaitkannya dengan pola hidup sehat serta teknologi kesehatan.
+        </p>
+      </div>
+    </section>
+
+    <!-- E. TUJUAN PEMBELAJARAN -->
+    <section id="sec-tp" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="target" class="w-6 h-6 text-emerald-600"></i> Tujuan Pembelajaran</h2>
+        <ol class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+          <li class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">1. Menjelaskan pengertian, fungsi, dan peranan sistem ekskresi manusia.</li>
+          <li class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">2. Mengidentifikasi organ-organ sistem ekskresi manusia.</li>
+          <li class="p-4 rounded-xl bg-sky-50 border border-sky-200">3. Menganalisis struktur dan fungsi ginjal.</li>
+          <li class="p-4 rounded-xl bg-sky-50 border border-sky-200">4. Menjelaskan proses pembentukan urine.</li>
+          <li class="p-4 rounded-xl bg-purple-50 border border-purple-200">5. Mengidentifikasi fungsi hati, paru-paru, dan kulit sebagai organ ekskresi.</li>
+          <li class="p-4 rounded-xl bg-amber-50 border border-amber-200">6. Menganalisis berbagai gangguan pada sistem ekskresi.</li>
+          <li class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 md:col-span-2">7. Menjelaskan cara menjaga kesehatan organ ekskresi.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- F. PETA KONSEP -->
+    <section id="sec-peta" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-2xl font-extrabold text-slate-900 mb-4 flex items-center gap-2"><i data-lucide="network" class="w-6 h-6 text-sky-600"></i> Peta Konsep Sistem Ekskresi</h2>
+        <div class="overflow-x-auto bg-slate-50 p-4 rounded-2xl border border-slate-200 text-center">
+          <svg viewBox="0 0 760 320" class="w-full min-w-[600px] h-auto mx-auto">
+            <rect x="275" y="18" width="210" height="44" rx="14" fill="#0284c7"/>
+            <text x="380" y="45" text-anchor="middle" fill="#fff" font-weight="800" font-size="14">SISTEM EKSKRESI MANUSIA</text>
+            <line x1="380" y1="62" x2="380" y2="90" stroke="#64748b" stroke-width="2.5"/>
+            <line x1="100" y1="90" x2="660" y2="90" stroke="#64748b" stroke-width="2.5"/>
+            <!-- 4 Branches -->
+            <line x1="100" y1="90" x2="100" y2="120" stroke="#059669" stroke-width="2.5"/>
+            <rect x="20" y="120" width="160" height="50" rx="12" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+            <text x="100" y="143" text-anchor="middle" font-weight="800" font-size="12" fill="#065f46">GINJAL</text>
+            <text x="100" y="159" text-anchor="middle" font-size="10" fill="#065f46">Urine (Filtrasi–Reab–Aug)</text>
+
+            <line x1="286" y1="90" x2="286" y2="120" stroke="#d97706" stroke-width="2.5"/>
+            <rect x="206" y="120" width="160" height="50" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+            <text x="286" y="143" text-anchor="middle" font-weight="800" font-size="12" fill="#92400e">HATI</text>
+            <text x="286" y="159" text-anchor="middle" font-size="10" fill="#92400e">Urea & Zat Warna Empedu</text>
+
+            <line x1="474" y1="90" x2="474" y2="120" stroke="#0284c7" stroke-width="2.5"/>
+            <rect x="394" y="120" width="160" height="50" rx="12" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+            <text x="474" y="143" text-anchor="middle" font-weight="800" font-size="12" fill="#075985">PARU-PARU</text>
+            <text x="474" y="159" text-anchor="middle" font-size="10" fill="#075985">CO₂ & Uap Air (Alveolus)</text>
+
+            <line x1="660" y1="90" x2="660" y2="120" stroke="#7c3aed" stroke-width="2.5"/>
+            <rect x="580" y="120" width="160" height="50" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+            <text x="660" y="143" text-anchor="middle" font-weight="800" font-size="12" fill="#5b21b6">KULIT</text>
+            <text x="660" y="159" text-anchor="middle" font-size="10" fill="#5b21b6">Keringat (Kelenjar Dermis)</text>
+
+            <!-- Bottom row -->
+            <line x1="380" y1="170" x2="380" y2="225" stroke="#64748b" stroke-width="2" stroke-dasharray="5 5"/>
+            <rect x="130" y="225" width="220" height="58" rx="12" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+            <text x="240" y="249" text-anchor="middle" font-weight="800" font-size="12" fill="#991b1b">GANGGUAN & KELAINAN</text>
+            <text x="240" y="266" text-anchor="middle" font-size="10" fill="#991b1b">Batu Ginjal, Nefritis, Gagal Ginjal, Hepatitis</text>
+
+            <rect x="410" y="225" width="220" height="58" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+            <text x="520" y="249" text-anchor="middle" font-weight="800" font-size="12" fill="#166534">MENJAGA KESEHATAN</text>
+            <text x="520" y="266" text-anchor="middle" font-size="10" fill="#166534">Minum Cukup, Gizi Seimbang, Pola Hidup Sehat</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- G. MATERI PEMBELAJARAN (BAB 1–6) -->
+    <section id="sec-materi" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-2xl font-extrabold text-slate-900 mb-3 flex items-center gap-2"><i data-lucide="book-open" class="w-6 h-6 text-sky-600"></i> Materi Pembelajaran (Bab 1–6)</h2>
+        <div id="materi-tabs" class="flex flex-wrap gap-2 mb-5"></div>
+        <div id="materi-body" class="text-sm leading-relaxed space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- H. EKSPLORASI ORGAN EKSKRESI -->
+    <section id="sec-eksplorasi" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="scan-eye" class="w-6 h-6 text-emerald-600"></i> Eksplorasi Organ Ekskresi</h2>
+        <p class="text-sm text-slate-500 mt-1">Klik masing-masing organ untuk mempelajari struktur, zat sisa, dan fungsinya (+5 XP tiap organ baru!).</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 my-5">
+          <button onclick="exploreOrgan('ginjal')" class="card-3d p-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-center font-bold"><div class="text-4xl mb-1">🫘</div>Ginjal</button>
+          <button onclick="exploreOrgan('hati')" class="card-3d p-4 rounded-2xl border-2 border-amber-300 bg-amber-50 text-center font-bold"><div class="text-4xl mb-1">🫀</div>Hati</button>
+          <button onclick="exploreOrgan('paru')" class="card-3d p-4 rounded-2xl border-2 border-sky-300 bg-sky-50 text-center font-bold"><div class="text-4xl mb-1">🫁</div>Paru-paru</button>
+          <button onclick="exploreOrgan('kulit')" class="card-3d p-4 rounded-2xl border-2 border-purple-300 bg-purple-50 text-center font-bold"><div class="text-4xl mb-1">🧴</div>Kulit</button>
+        </div>
+        <div id="explore-detail" class="p-6 rounded-2xl bg-slate-50 border border-slate-200"></div>
+      </div>
+    </section>
+
+    <!-- I. LABORATORIUM VIRTUAL -->
+    <section id="sec-lab" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="flask-conical" class="w-6 h-6 text-purple-600"></i> Laboratorium Virtual: Simulasi Pembentukan Urine</h2>
+          <p class="text-sm text-slate-500">Klik tombol tahap 1, 2, atau 3 (atau klik langsung bagian nefron) untuk menjalankan animasi dan penjelasan ilmiah.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setLabStage(1)" class="btn-3d px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">1. Filtrasi (Glomerulus)</button>
+          <button onclick="setLabStage(2)" class="btn-3d px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">2. Reabsorpsi (TKP & Henle)</button>
+          <button onclick="setLabStage(3)" class="btn-3d px-4 py-2 rounded-xl bg-amber-500 text-slate-900 text-xs font-bold">3. Augmentasi (TKD)</button>
+          <button onclick="toggleLabAnim()" class="btn-3d px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold" id="btn-lab-anim">▶ Jalankan Animasi Alur</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
+          <div class="lg:col-span-2 bg-slate-50 border border-slate-200 rounded-2xl p-4 overflow-x-auto">
+            <svg viewBox="0 0 600 300" class="w-full min-w-[440px] h-auto">
+              <path d="M 20 85 L 95 85" stroke="#ef4444" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <circle id="svg-glomerulus" cx="115" cy="90" r="22" fill="#fca5a5" stroke="#dc2626" stroke-width="4" class="nephron-part" onclick="setLabStage(1)"/>
+              <path id="svg-bowman" d="M 105 55 A 38 38 0 1 1 105 125" fill="none" stroke="#0284c7" stroke-width="10" stroke-linecap="round" class="nephron-part" onclick="setLabStage(1)"/>
+              <path id="svg-tkp" d="M 148 90 C 190 35, 220 135, 260 90" fill="none" stroke="#059669" stroke-width="10" stroke-linecap="round" class="nephron-part" onclick="setLabStage(2)"/>
+              <path id="svg-henle" d="M 260 90 L 260 235 C 260 270, 340 270, 340 235 L 340 90" fill="none" stroke="#0d9488" stroke-width="10" stroke-linecap="round" class="nephron-part" onclick="setLabStage(2)"/>
+              <path id="svg-tkd" d="M 340 90 C 380 35, 420 135, 470 90" fill="none" stroke="#f59e0b" stroke-width="10" stroke-linecap="round" class="nephron-part" onclick="setLabStage(3)"/>
+              <path id="svg-kolektivus" d="M 470 55 L 470 270" fill="none" stroke="#7c3aed" stroke-width="14" stroke-linecap="round" class="nephron-part" onclick="setLabStage(3)"/>
+              <path id="lab-flow" d="M 115 90 L 148 90 C 190 35, 220 135, 260 90 L 260 235 C 260 270, 340 270, 340 235 L 340 90 C 380 35, 420 135, 470 90 L 470 270" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round" class="hidden flow-line" pointer-events="none"/>
+              <text x="80" y="150" font-size="11" font-weight="700" fill="#0369a1">Glomerulus</text>
+              <text x="195" y="55" font-size="11" font-weight="700" fill="#047857">TKP</text>
+              <text x="258" y="288" font-size="11" font-weight="700" fill="#0f766e">Lengkung Henle</text>
+              <text x="395" y="55" font-size="11" font-weight="700" fill="#b45309">TKD</text>
+              <text x="488" y="170" font-size="11" font-weight="700" fill="#6d28d9">Duktus</text>
+            </svg>
+          </div>
+          <div id="lab-info" class="p-5 rounded-2xl bg-sky-50 border border-sky-200 h-full">
+            <h4 class="font-extrabold text-sky-900 text-lg">Pilih Tahap Simulasi</h4>
+            <p class="text-sm text-slate-700 mt-2">Klik salah satu tombol tahap di atas atau langsung klik bagian nefron pada gambar untuk melihat mekanisme Filtrasi, Reabsorpsi, dan Augmentasi.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- J. GAME EDUKATIF (7 PERMAINAN) -->
+    <section id="sec-game" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="gamepad-2" class="w-6 h-6 text-purple-600"></i> Arena 7 Game Edukatif</h2>
+        <p class="text-sm text-slate-500 mt-1">Pilih permainan, raih skor tertinggi, dan kumpulkan XP serta Bintang!</p>
+        <div id="game-picker" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 my-5"></div>
+        <div id="game-stage" class="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 min-h-[240px]">
+          <p class="text-sm text-slate-500 text-center py-10">Pilih salah satu dari 7 permainan di atas untuk mulai bermain! 🚀</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- K. TANTANGAN HOTS -->
+    <section id="sec-hots" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="brain" class="w-6 h-6 text-rose-600"></i> Tantangan HOTS (Penalaran Kasus)</h2>
+        <p class="text-sm text-slate-500 mb-5">Analisis kasus ilmiah berikut dan pilih kesimpulan yang paling tepat (+20 XP per jawaban benar!).</p>
+        <div id="hots-list" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- L. KUIS INTERAKTIF (20 SOAL A-E) -->
+    <section id="sec-kuis" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 mb-5">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="trophy" class="w-6 h-6 text-amber-500"></i> Kuis Evaluasi (20 Soal A–E)</h2>
+            <p class="text-xs text-slate-500">Tingkat C1–C4 berbasis literasi sains, tabel, gambar, dan studi kasus.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="quiz-score-pill" class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 font-extrabold text-sm">Nilai: 0 / 100</span>
+            <button onclick="resetQuiz()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-bold">Ulangi Kuis</button>
+          </div>
+        </div>
+        <div id="quiz-list" class="space-y-5"></div>
+      </div>
+    </section>
+
+    <!-- M. HASIL BELAJAR & PENUTUP -->
+    <section id="sec-hasil" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm text-center">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-amber-300 to-emerald-400 text-slate-900 shadow-lg mb-4 confetti-pop">
+          <i data-lucide="crown" class="w-10 h-10"></i>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-sky-800">SELAMAT! KAMU TELAH MENYELESAIKAN PETUALANGAN SISTEM EKSKRESI MANUSIA.</h2>
+        <p class="mt-3 text-slate-600 max-w-2xl mx-auto">
+          "Belajar Biologi itu menyenangkan. Kenali tubuhmu, pahami fungsinya, dan jagalah kesehatan organ tubuhmu."
+        </p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 my-7">
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-2xl font-black text-amber-600" id="res-xp">0</div><div class="text-xs font-bold text-slate-600">Total XP</div></div>
+          <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200"><div class="text-2xl font-black text-purple-600" id="res-lv">1</div><div class="text-xs font-bold text-slate-600">Level</div></div>
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-2xl font-black text-emerald-600" id="res-stars">0</div><div class="text-xs font-bold text-slate-600">Bintang</div></div>
+          <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200"><div class="text-2xl font-black text-sky-600" id="res-quiz">0</div><div class="text-xs font-bold text-slate-600">Nilai Kuis</div></div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 max-w-md mx-auto text-sm">
+          <strong>Pengembang Media:</strong><br>
+          Isneini Januar Pribadi, S.Pd.<br>
+          Guru Biologi • SMA Negeri 29 Maluku Tengah
+        </div>
+      </div>
+    </section>
+
+    <!-- N. REFLEKSI PEMBELAJARAN -->
+    <section id="sec-refleksi" class="screen">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm max-w-3xl mx-auto">
+        <h2 class="text-2xl font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="message-square-heart" class="w-6 h-6 text-pink-600"></i> Refleksi Pembelajaran</h2>
+        <form onsubmit="submitRefleksi(event)" class="space-y-4 mt-5">
+          <div><label class="block text-sm font-bold mb-1">1. Hal paling seru apa yang kamu pelajari di Excretion Adventure?</label><textarea required rows="2" class="w-full p-3 rounded-xl border border-slate-300 text-sm"></textarea></div>
+          <div><label class="block text-sm font-bold mb-1">2. Game atau simulasi mana yang paling membantumu memahami materi?</label><textarea required rows="2" class="w-full p-3 rounded-xl border border-slate-300 text-sm"></textarea></div>
+          <div><label class="block text-sm font-bold mb-1">3. Kebiasaan sehat apa yang akan kamu lakukan untuk menjaga organ ekskresi?</label><textarea required rows="2" class="w-full p-3 rounded-xl border border-slate-300 text-sm"></textarea></div>
+          <button type="submit" class="btn-3d px-6 py-2.5 rounded-xl bg-purple-600 text-white font-bold text-sm hover:bg-purple-700">Kirim Refleksi (+15 XP)</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Bottom Prev/Next -->
+    <div class="mt-6 flex justify-between pt-4 border-t border-slate-200">
+      <button id="btn-prev" onclick="step(-1)" class="btn-3d px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-700 disabled:opacity-40">← Sebelumnya</button>
+      <button id="btn-next" onclick="step(1)" class="btn-3d px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-bold disabled:opacity-40">Berikutnya →</button>
+    </div>
+  </main>
+</div>
+
+<script>
+// ==================== GAMIFIKASI & NAVIGASI ====================
+const MENUS = [
+  { id: 'beranda', label: 'A. Beranda', icon: 'home' },
+  { id: 'petunjuk', label: 'B. Petunjuk', icon: 'compass' },
+  { id: 'identitas', label: 'C. Identitas Pengembang', icon: 'user' },
+  { id: 'cp', label: 'D. Capaian Pembelajaran', icon: 'award' },
+  { id: 'tp', label: 'E. Tujuan Pembelajaran', icon: 'target' },
+  { id: 'peta', label: 'F. Peta Konsep', icon: 'network' },
+  { id: 'materi', label: 'G. Materi (Bab 1–6)', icon: 'book-open' },
+  { id: 'eksplorasi', label: 'H. Eksplorasi Organ', icon: 'scan-eye' },
+  { id: 'lab', label: 'I. Laboratorium Virtual', icon: 'flask-conical' },
+  { id: 'game', label: 'J. Game Edukatif (7)', icon: 'gamepad-2' },
+  { id: 'hots', label: 'K. Tantangan HOTS', icon: 'brain' },
+  { id: 'kuis', label: 'L. Kuis (20 Soal)', icon: 'trophy' },
+  { id: 'hasil', label: 'M. Hasil Belajar', icon: 'crown' },
+  { id: 'refleksi', label: 'N. Refleksi', icon: 'message-square-heart' }
+];
+
+let curIdx = 0;
+let xp = 0, stars = 0, quizScore = 0;
+const exploredOrgans = new Set();
+
+function addReward(points, starBonus = 0, msg = '') {
+  xp += points;
+  stars += starBonus;
+  const lv = 1 + Math.floor(xp / 60);
+  document.getElementById('hud-xp').textContent = xp;
+  document.getElementById('hud-stars').textContent = stars;
+  document.getElementById('hud-lv').textContent = lv;
+  document.getElementById('res-xp').textContent = xp;
+  document.getElementById('res-stars').textContent = stars;
+  document.getElementById('res-lv').textContent = lv;
+  const badge = xp >= 200 ? 'Master Biologi Ekskresi' : xp >= 100 ? 'Detektif Organ Andal' : xp >= 40 ? 'Petualang Hebat' : 'Penjelajah Pemula';
+  document.getElementById('hud-badge-text').textContent = `Lencana: ${badge}`;
+  if (msg) toast(msg);
+}
+
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  const cls = type === 'err' ? 'bg-rose-600' : 'bg-emerald-600';
+  el.className = `${cls} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold confetti-pop`;
+  el.textContent = msg;
+  document.getElementById('toast-box').appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+function renderNav() {
+  document.getElementById('nav-list').innerHTML = MENUS.map((m, i) => `
+    <button onclick="go('${m.id}')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition ${i===curIdx ? 'bg-sky-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}">
+      <i data-lucide="${m.icon}" class="w-4 h-4 shrink-0"></i><span class="truncate">${m.label}</span>
+    </button>
+  `).join('');
+  lucide.createIcons();
+}
+
+function go(id) {
+  const i = MENUS.findIndex(m => m.id === id);
+  if (i === -1) return;
+  curIdx = i;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  const pct = Math.round(((i + 1) / MENUS.length) * 100);
+  document.getElementById('hud-prog-bar').style.width = pct + '%';
+  document.getElementById('hud-prog-pct').textContent = pct + '%';
+  document.getElementById('btn-prev').disabled = i === 0;
+  document.getElementById('btn-next').disabled = i === MENUS.length - 1;
+  renderNav();
+  document.getElementById('sidebar').classList.add('-translate-x-full');
+  document.getElementById('sidebar-bg').classList.add('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function step(d) { if (curIdx + d >= 0 && curIdx + d < MENUS.length) go(MENUS[curIdx + d].id); }
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('-translate-x-full');
+  document.getElementById('sidebar-bg').classList.toggle('hidden');
+}
+
+// ==================== MATERI (BAB 1–6) ====================
+const MATERI_BABS = [
+  { id: 1, title: 'Bab 1: Pengertian', html: `
+    <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200"><strong>Ekskresi</strong> adalah pengeluaran zat sisa metabolisme yang tidak berguna/beracun (urea, CO₂, keringat, empedu).</div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="p-3 rounded-xl bg-emerald-50 border"><strong>Ekskresi:</strong> Sisa metabolisme sel (urine, CO₂, keringat).</div>
+      <div class="p-3 rounded-xl bg-sky-50 border"><strong>Sekresi:</strong> Zat masih berguna (hormon, enzim).</div>
+      <div class="p-3 rounded-xl bg-amber-50 border"><strong>Defekasi:</strong> Sisa pencernaan makanan (feses).</div>
+    </div>` },
+  { id: 2, title: 'Bab 2: Organ', html: `
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="p-4 rounded-xl bg-emerald-50 border"><strong>🫘 Ginjal:</strong> Menyaring darah dan membentuk urine (air, urea, garam).</div>
+      <div class="p-4 rounded-xl bg-amber-50 border"><strong>🫀 Hati:</strong> Mengubah amonia menjadi urea & merombak eritrosit tua menjadi zat warna empedu.</div>
+      <div class="p-4 rounded-xl bg-sky-50 border"><strong>🫁 Paru-paru:</strong> Mengeluarkan CO₂ dan uap air (H₂O) melalui alveolus.</div>
+      <div class="p-4 rounded-xl bg-purple-50 border"><strong>🧴 Kulit:</strong> Mengeluarkan keringat lewat kelenjar keringat di lapisan dermis.</div>
+    </div>` },
+  { id: 3, title: 'Bab 3: Struktur Ginjal', html: `
+    <p>Ginjal terdiri atas <strong>Korteks</strong> (mengandung badan Malpighi/glomerulus & kapsula Bowman), <strong>Medula</strong> (mengandung tubulus & lengkung Henle), serta <strong>Pelvis Renalis</strong> (penampung urine menuju ureter).</p>
+    <p>Unit fungsional terkecil ginjal adalah <strong>nefron</strong> yang terdiri dari: Glomerulus → Kapsula Bowman → Tubulus Proksimal (TKP) → Lengkung Henle → Tubulus Distal (TKD) → Duktus Kolektivus.</p>` },
+  { id: 4, title: 'Bab 4: Pembentukan Urine', html: `
+    <ol class="list-decimal list-inside space-y-2">
+      <li><strong>Filtrasi (Glomerulus & Kapsula Bowman):</strong> Penyaringan darah menahan sel darah & protein → <em>urine primer</em>.</li>
+      <li><strong>Reabsorpsi (TKP & Lengkung Henle):</strong> Penyerapan kembali glukosa, asam amino, air, garam → <em>urine sekunder</em>.</li>
+      <li><strong>Augmentasi (TKD & Duktus Kolektivus):</strong> Penambahan zat sisa (H⁺, K⁺, urea) → <em>urine sesungguhnya</em>.</li>
+    </ol>` },
+  { id: 5, title: 'Bab 5: Gangguan', html: `
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div class="p-3 rounded-xl bg-rose-50 border"><strong>Batu Ginjal:</strong> Endapan mineral akibat kurang minum.</div>
+      <div class="p-3 rounded-xl bg-rose-50 border"><strong>Nefritis:</strong> Radang nefron akibat infeksi bakteri.</div>
+      <div class="p-3 rounded-xl bg-rose-50 border"><strong>Gagal Ginjal:</strong> Hilangnya fungsi filtrasi ginjal (ditangani hemodialisis).</div>
+      <div class="p-3 rounded-xl bg-rose-50 border"><strong>Hepatitis & Sirosis Hati:</strong> Radang/pengerasan jaringan hati.</div>
+      <div class="p-3 rounded-xl bg-rose-50 border sm:col-span-2"><strong>Gangguan Kulit:</strong> Biang keringat, eksim, dan infeksi jamur.</div>
+    </div>` },
+  { id: 6, title: 'Bab 6: Menjaga Kesehatan', html: `
+    <ul class="list-disc list-inside space-y-1.5">
+      <li>Minum air putih yang cukup (±8 gelas/hari).</li>
+      <li>Menjaga kebersihan tubuh dan kulit.</li>
+      <li>Mengonsumsi makanan bergizi seimbang (rendah garam berlebih).</li>
+      <li>Tidak menahan buang air kecil.</li>
+      <li>Rutin berolahraga dan menjaga pola hidup sehat.</li>
+    </ul>` }
+];
+
+function renderMateriTabs(activeId = 1) {
+  document.getElementById('materi-tabs').innerHTML = MATERI_BABS.map(b => `
+    <button onclick="renderMateriTabs(${b.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${b.id===activeId ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${b.title}</button>
+  `).join('');
+  document.getElementById('materi-body').innerHTML = MATERI_BABS.find(b => b.id === activeId).html;
+}
+
+// ==================== EKSPLORASI ORGAN ====================
+const ORGAN_INFO = {
+  ginjal: { title: 'Ginjal (Ren)', zat: 'Urine', desc: 'Terdiri dari korteks, medula, dan pelvis renalis dengan jutaan nefron untuk filtrasi, reabsorpsi, dan augmentasi.' },
+  hati: { title: 'Hati (Hepar)', zat: 'Urea & Empedu', desc: 'Tersusun dari lobulus hepatosit dan sinusoid; mengubah amonia beracun menjadi urea serta merombak hemoglobin tua.' },
+  paru: { title: 'Paru-paru (Pulmo)', zat: 'CO₂ & Uap Air', desc: 'Alveolus berdinding selapis epitel pipih yang sangat tipis mempercepat difusi karbon dioksida keluar dari darah.' },
+  kulit: { title: 'Kulit (Integumen)', zat: 'Keringat', desc: 'Kelenjar keringat di lapisan dermis menyerap air, garam, dan sedikit urea dari kapiler darah lalu mengeluarkannya lewat pori.' }
+};
+function exploreOrgan(key) {
+  const o = ORGAN_INFO[key];
+  document.getElementById('explore-detail').innerHTML = `<h3 class="text-xl font-extrabold text-slate-900">${o.title}</h3><p class="text-xs font-bold text-emerald-700 mt-1">Zat Sisa: ${o.zat}</p><p class="text-sm text-slate-700 mt-2">${o.desc}</p>`;
+  if (!exploredOrgans.has(key)) { exploredOrgans.add(key); addReward(5, 0, `+5 XP! Kamu menjelajahi ${o.title}`); }
+}
+
+// ==================== LAB VIRTUAL ====================
+let labAnim = false;
+function setLabStage(s) {
+  document.querySelectorAll('.nephron-part').forEach(p => p.classList.remove('nephron-active'));
+  const info = document.getElementById('lab-info');
+  if (s === 1) {
+    document.getElementById('svg-glomerulus').classList.add('nephron-active');
+    document.getElementById('svg-bowman').classList.add('nephron-active');
+    info.innerHTML = `<h4 class="font-extrabold text-rose-700 text-lg">Tahap 1: FILTRASI</h4><p class="text-sm mt-2">Terjadi di <strong>Glomerulus & Kapsula Bowman</strong>. Darah disaring menghasilkan <strong>urine primer</strong> (air, glukosa, urea, garam). Sel darah dan protein besar tertahan.</p>`;
+  } else if (s === 2) {
+    document.getElementById('svg-tkp').classList.add('nephron-active');
+    document.getElementById('svg-henle').classList.add('nephron-active');
+    info.innerHTML = `<h4 class="font-extrabold text-emerald-700 text-lg">Tahap 2: REABSORPSI</h4><p class="text-sm mt-2">Terjadi di <strong>TKP & Lengkung Henle</strong>. Zat berguna seperti 100% glukosa, asam amino, dan sebagian air diserap kembali → menghasilkan <strong>urine sekunder</strong>.</p>`;
+  } else {
+    document.getElementById('svg-tkd').classList.add('nephron-active');
+    document.getElementById('svg-kolektivus').classList.add('nephron-active');
+    info.innerHTML = `<h4 class="font-extrabold text-amber-700 text-lg">Tahap 3: AUGMENTASI</h4><p class="text-sm mt-2">Terjadi di <strong>TKD & Duktus Kolektivus</strong>. Penambahan zat sisa (ion H⁺, K⁺, urea) membentuk <strong>urine sesungguhnya</strong> menuju pelvis renalis.</p>`;
+  }
+  addReward(2, 0);
+}
+function toggleLabAnim() {
+  labAnim = !labAnim;
+  document.getElementById('lab-flow').classList.toggle('hidden', !labAnim);
+  document.getElementById('btn-lab-anim').textContent = labAnim ? '⏸ Hentikan Animasi' : '▶ Jalankan Animasi Alur';
+}
+
+// ==================== 7 GAME EDUKATIF ====================
+const GAMES = [
+  { id: 'tebak', name: '1. Tebak Organ', icon: '🎯' },
+  { id: 'pasang', name: '2. Pasangkan Organ', icon: '🔗' },
+  { id: 'nefron', name: '3. Jelajah Nefron', icon: '🔬' },
+  { id: 'urine', name: '4. Petualangan Urine', icon: '💧' },
+  { id: 'detektif', name: '5. Detektif Biologi', icon: '🕵️' },
+  { id: 'bs', name: '6. Benar / Salah', icon: '⚖️' },
+  { id: 'master', name: '7. Master Biologi', icon: '👑' }
+];
+function renderGamePicker() {
+  document.getElementById('game-picker').innerHTML = GAMES.map(g => `
+    <button onclick="openGame('${g.id}')" class="card-3d btn-3d p-3 rounded-2xl bg-white border border-slate-200 text-xs font-extrabold hover:border-purple-400 flex items-center gap-2">
+      <span class="text-xl">${g.icon}</span><span>${g.name}</span>
+    </button>
+  `).join('');
+}
+
+function openGame(id) {
+  const st = document.getElementById('game-stage');
+  if (id === 'tebak') {
+    st.innerHTML = `
+      <h3 class="font-extrabold text-lg mb-2">Game 1: Tebak Organ</h3>
+      <p class="text-xs text-slate-600 mb-3">Organ manakah yang berbentuk seperti kacang, menyaring darah, dan menghasilkan urine?</p>
+      <div class="text-6xl text-center my-4">🫘</div>
+      <div class="flex flex-wrap gap-2 justify-center">
+        ${['Ginjal','Hati','Paru-paru','Kulit'].map(o => `<button onclick="ansGame('${o==='Ginjal'}','tebak')" class="btn-3d px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">${o}</button>`).join('')}
+      </div>`;
+  } else if (id === 'pasang') {
+    st.innerHTML = `
+      <h3 class="font-extrabold text-lg mb-2">Game 2: Pasangkan Organ</h3>
+      <p class="text-xs text-slate-600 mb-3">Pilih pasangan fungsi yang tepat untuk <strong>Hati</strong>:</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button onclick="ansGame('false','pasang')" class="btn-3d p-3 rounded-xl bg-white border text-xs font-bold text-left">Mengeluarkan CO₂ dan uap air</button>
+        <button onclick="ansGame('true','pasang')" class="btn-3d p-3 rounded-xl bg-white border text-xs font-bold text-left">Mengubah amonia menjadi urea & hasilkan empedu</button>
+      </div>`;
+  } else if (id === 'nefron') {
+    st.innerHTML = `
+      <h3 class="font-extrabold text-lg mb-2">Game 3: Jelajah Nefron</h3>
+      <p class="text-xs text-slate-600 mb-3">Bagian nefron manakah yang bertugas melakukan <strong>reabsorpsi glukosa 100%</strong>?</p>
+      <div class="flex flex-wrap gap-2">
+        ${['Glomerulus','TKP (Tubulus Proksimal)','Duktus Kolektivus','Kapsula Bowman'].map(o => `<button onclick="ansGame('${o.startsWith('TKP')}','nefron')" class="btn-3d px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">${o}</button>`).join('')}
+      </div>`;
+  } else if (id === 'urine') {
+    window._urineSeq = [];
+    st.innerHTML = `
+      <h3 class="font-extrabold text-lg mb-2">Game 4: Petualangan Urine</h3>
+      <p class="text-xs text-slate-600 mb-3">Klik 3 tahapan pembentukan urine secara berurutan (1 → 2 → 3):</p>
+      <div class="flex flex-wrap gap-2 mb-3">
+        ${['Augmentasi','Filtrasi','Reabsorpsi'].map(x => `<button onclick="pickUrine('${x}',this)" class="btn-3d px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold">${x}</button>`).join('')}
+      </div>
+      <div id="urine-seq-out" class="text-xs font-bold text-sky-800"></div>`;
+  } else if (id === 'detektif') {
+    st.innerHTML = `
+      <h3 class="font-extrabold text-lg mb-2">Game 5: Detektif Biologi</h3>
+      <p class="text-xs text-slate-700 mb-3"><strong>Kasus:</strong> Pasien memiliki urine yang mengandung protein albumin tinggi setelah uji laboratorium. Bagian mana yang rusak?</p>
+      <div class="flex flex-wrap gap-2">
+        ${['Glomerulus (Albuminuria)','Alveolus','Kelenjar Keringat','Pelvis Renalis'].map(o => `<button onclick="ansGame('${o.startsWith('Glomerulus')}','detektif')" class="btn-3d px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">${o}</button>`).join('')}
+      </div>`;
+  } else if (id === 'bs') {
+    st.innerHTML = `
+      <h3 class="font-extrabold text-lg mb-2">Game 6: Benar atau Salah</h3>
+      <p class="text-xs text-slate-700 mb-3"><strong>Pernyataan:</strong> "Defekasi (pengeluaran feses) merupakan bagian dari proses ekskresi."</p>
+      <div class="flex gap-3">
+        <button onclick="ansGame('false','bs')" class="btn-3d px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">Benar</button>
+        <button onclick="ansGame('true','bs')" class="btn-3d px-6 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">Salah</button>
+      </div>`;
+  } else if (id === 'master') {
+    st.innerHTML = `
+      <h3 class="font-extrabold text-lg mb-2">Game 7: Tantangan Master Biologi</h3>
+      <p class="text-xs text-slate-700 mb-3">Saat cuaca panas, mengapa seseorang banyak berkeringat namun volume urinenya menjadi sedikit dan pekat?</p>
+      <div class="grid gap-2">
+        <button onclick="ansGame('true','master')" class="btn-3d p-3 rounded-xl bg-white border text-xs font-bold text-left">Ginjal meningkatkan reabsorpsi air untuk menjaga homeostasis agar tidak dehidrasi.</button>
+        <button onclick="ansGame('false','master')" class="btn-3d p-3 rounded-xl bg-white border text-xs font-bold text-left">Hati berhenti memproduksi urea saat cuaca panas.</button>
+      </div>`;
+  }
+}
+
+function pickUrine(stage, btn) {
+  btn.disabled = true;
+  btn.classList.add('opacity-40');
+  window._urineSeq.push(stage);
+  document.getElementById('urine-seq-out').textContent = 'Urutanmu: ' + window._urineSeq.join(' → ');
+  if (window._urineSeq.length === 3) {
+    const ok = window._urineSeq.join(',') === 'Filtrasi,Reabsorpsi,Augmentasi';
+    ansGame(String(ok), 'urine');
+  }
+}
+
+function ansGame(okStr, gameId) {
+  const ok = okStr === 'true';
+  if (ok) { addReward(15, 1, 'Hebat! Jawaban Benar (+15 XP, +1 ⭐)'); }
+  else { toast('Belum tepat! Coba lagi ya.', 'err'); }
+  document.getElementById('game-stage').innerHTML += `
+    <div class="mt-4 p-3 rounded-xl ${ok?'bg-emerald-100 text-emerald-900':'bg-rose-100 text-rose-900'} text-xs font-bold flex justify-between items-center">
+      <span>${ok ? '✅ Misi Berhasil!' : '❌ Kurang tepat, coba ulangi!'}</span>
+      <button onclick="openGame('${gameId}')" class="px-3 py-1 rounded-lg bg-white text-slate-800 border">Main Lagi</button>
+    </div>`;
+}
+
+// ==================== HOTS ====================
+const HOTS_CASES = [
+  { q: 'Pasien X memiliki kebiasaan kurang minum air putih dan sering menahan buang air kecil. Risiko gangguan utama yang mengancam adalah...', opts: ['Batu ginjal akibat pengendapan mineral','Hepatitis B','Sirosis hati'], ans: 0 },
+  { q: 'Jika dinding alveolus menebal akibat cairan atau peradangan, dampak langsung terhadap fungsi ekskresi paru-paru adalah...', opts: ['Difusi CO₂ melambat sehingga pembuangan gas sisa terganggu','Pembentukan urine meningkat pesat','Keringat tidak bisa keluar dari dermis'], ans: 0 }
+];
+function renderHots() {
+  document.getElementById('hots-list').innerHTML = HOTS_CASES.map((c, i) => `
+    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+      <p class="font-bold text-sm mb-2">${i+1}. ${c.q}</p>
+      <div class="grid gap-2">${c.opts.map((o, j) => `<button onclick="ansHots(${j===c.ans})" class="text-left p-2.5 rounded-xl bg-white border hover:border-sky-400 text-xs font-semibold">${o}</button>`).join('')}</div>
+    </div>`).join('');
+}
+function ansHots(ok) { ok ? addReward(20, 1, 'Analisis HOTS Tepat! (+20 XP, +1 ⭐)') : toast('Coba analisis lagi!', 'err'); }
+
+// ==================== KUIS 20 SOAL (A-E) ====================
+const QUIZ_20 = [
+  { q:'1. Pengeluaran zat sisa metabolisme sel yang tidak berguna disebut...', o:['Ekskresi','Sekresi','Defekasi','Absorpsi','Digesti'], a:0, e:'Ekskresi membuang zat sisa metabolisme sel.' },
+  { q:'2. Berikut yang termasuk contoh sekresi adalah...', o:['Urine','Keringat','Enzim pencernaan','Feses','Karbon dioksida'], a:2, e:'Enzim masih berguna bagi tubuh.' },
+  { q:'3. Empat organ ekskresi utama manusia adalah...', o:['Ginjal, hati, paru-paru, kulit','Ginjal, lambung, usus, hati','Paru-paru, jantung, kulit, hati','Ginjal, pankreas, kulit, paru-paru','Hati, limpa, usus, kulit'], a:0, e:'Ginjal, hati, paru-paru, dan kulit.' },
+  { q:'4. Unit fungsional terkecil penyusun ginjal adalah...', o:['Alveolus','Neuron','Nefron','Hepatosit','Vili'], a:2, e:'Nefron menyaring darah membentuk urine.' },
+  { q:'5. Badan Malpighi terdiri atas...', o:['TKP dan TKD','Glomerulus dan kapsula Bowman','Lengkung Henle dan duktus','Korteks dan pelvis','Ureter dan uretra'], a:1, e:'Badan Malpighi terletak di korteks ginjal.' },
+  { q:'6. Filtrasi darah berlangsung di bagian...', o:['TKP','TKD','Glomerulus','Lengkung Henle','Duktus kolektivus'], a:2, e:'Filtrasi menghasilkan urine primer.' },
+  { q:'7. Hasil dari proses reabsorpsi di TKP adalah...', o:['Urine primer','Urine sekunder','Urine sesungguhnya','Plasma darah','Amonia'], a:1, e:'Reabsorpsi menyerap kembali glukosa & asam amino.' },
+  { q:'8. Penambahan ion H⁺ dan K⁺ pada tahap augmentasi terjadi di...', o:['Glomerulus','Kapsula Bowman','TKP','TKD','Pelvis renalis'], a:3, e:'TKD melakukan augmentasi (sekresi tubular).' },
+  { q:'9. Saluran pengumpul urine dari beberapa nefron disebut...', o:['Ureter','Uretra','Duktus kolektivus','Lengkung Henle','Sinusoid'], a:2, e:'Duktus kolektivus bermuara ke pelvis renalis.' },
+  { q:'10. Kelenjar keringat terletak pada lapisan kulit...', o:['Epidermis','Dermis','Hipodermis','Korneum','Granulosum'], a:1, e:'Dermis kaya pembuluh darah & kelenjar keringat.' },
+  { q:'11. Zat sisa utama yang dikeluarkan paru-paru adalah...', o:['Urea dan garam','CO₂ dan uap air','Empedu','Amonia','Asam urat'], a:1, e:'Hasil respirasi sel.' },
+  { q:'12. Struktur paru-paru tempat difusi CO₂ adalah...', o:['Trakea','Bronkus','Alveolus','Pleura','Diafragma'], a:2, e:'Alveolus berdinding tipis & kaya kapiler.' },
+  { q:'13. Di dalam hati, amonia berbahaya diubah menjadi...', o:['Glukosa','Urea','Protein','Albumin','Asam lemak'], a:1, e:'Melalui siklus ornitin di hepatosit.' },
+  { q:'14. Zat warna kuning pada urine berasal dari...', o:['Glukosa','Urobilin (hasil perombakan empedu)','Kalsium','Oksigen','NaCl'], a:1, e:'Dari perombakan hemoglobin di hati.' },
+  { q:'15. Adanya glukosa dalam urine menandakan gangguan pada...', o:['Glomerulus','TKP','Lengkung Henle','Pelvis','Uretra'], a:1, e:'TKP gagal mereabsorpsi glukosa.' },
+  { q:'16. Adanya protein albumin dalam urine (albuminuria) akibat kerusakan...', o:['Membran filtrasi glomerulus','Alveolus','Kelenjar keringat','Duktus kolektivus','Ureter'], a:0, e:'Protein lolos saat filtrasi.' },
+  { q:'17. Pengendapan mineral di ginjal akibat kurang minum memicu...', o:['Hepatitis','Batu ginjal','Sirosis','Eksim','Asma'], a:1, e:'Nefrolitiasis.' },
+  { q:'18. Teknologi cuci darah bagi penderita gagal ginjal disebut...', o:['ESWL','Hemodialisis','USG','Rontgen','Endoskopi'], a:1, e:'Menggantikan fungsi filtrasi ginjal.' },
+  { q:'19. Peradangan hati akibat virus disebut...', o:['Nefritis','Hepatitis','Hematuria','Albuminuria','Uremia'], a:1, e:'Infeksi virus hepatitis.' },
+  { q:'20. Kebiasaan terbaik untuk menjaga kesehatan ginjal adalah...', o:['Kurang minum','Sering menahan kencing','Minum air cukup & pola makan seimbang','Tinggi garam setiap hari','Kurang tidur'], a:2, e:'Membantu kerja filtrasi ginjal.' }
+];
+let qAns = {};
+function renderQuiz() {
+  document.getElementById('quiz-list').innerHTML = QUIZ_20.map((it, i) => `
+    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+      <p class="font-bold text-sm mb-2">${it.q}</p>
+      <div class="grid gap-1.5">
+        ${it.o.map((op, j) => `<button id="qz-${i}-${j}" onclick="pickQuiz(${i},${j})" class="text-left px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-sky-50 text-xs font-medium">${'ABCDE'[j]}. ${op}</button>`).join('')}
+      </div>
+      <div id="qz-exp-${i}" class="hidden mt-2 p-2.5 rounded-xl text-xs font-semibold"></div>
+    </div>`).join('');
+}
+function pickQuiz(i, j) {
+  if (qAns[i] !== undefined) return;
+  qAns[i] = j;
+  const ok = j === QUIZ_20[i].a;
+  const btn = document.getElementById(`qz-${i}-${j}`);
+  const exp = document.getElementById(`qz-exp-${i}`);
+  btn.className = `text-left px-3 py-2 rounded-xl border-2 text-xs font-bold ${ok?'border-emerald-500 bg-emerald-50 text-emerald-900':'border-rose-500 bg-rose-50 text-rose-900'}`;
+  if (!ok) document.getElementById(`qz-${i}-${QUIZ_20[i].a}`).className = 'text-left px-3 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 text-xs font-bold';
+  exp.className = `mt-2 p-2.5 rounded-xl text-xs font-semibold ${ok?'bg-emerald-100 text-emerald-900':'bg-rose-100 text-rose-900'}`;
+  exp.textContent = (ok ? '✓ Benar! ' : '✕ Kurang tepat. ') + QUIZ_20[i].e;
+  if (ok) addReward(5, 0);
+  quizScore = Object.keys(qAns).reduce((s, k) => s + (qAns[k] === QUIZ_20[k].a ? 5 : 0), 0);
+  document.getElementById('quiz-score-pill').textContent = `Nilai: ${quizScore} / 100`;
+  document.getElementById('res-quiz').textContent = quizScore;
+}
+function resetQuiz() { qAns = {}; quizScore = 0; document.getElementById('quiz-score-pill').textContent = 'Nilai: 0 / 100'; renderQuiz(); toast('Kuis direset!'); }
+
+function submitRefleksi(e) { e.preventDefault(); addReward(15, 1, 'Refleksi tersimpan! (+15 XP, +1 ⭐)'); e.target.reset(); }
+
+// ==================== INIT ====================
+window.onload = function () {
+  renderNav();
+  renderMateriTabs(1);
+  exploreOrgan('ginjal');
+  renderGamePicker();
+  renderHots();
+  renderQuiz();
+  lucide.createIcons();
+};
+</script>
+</body>
+</html>
